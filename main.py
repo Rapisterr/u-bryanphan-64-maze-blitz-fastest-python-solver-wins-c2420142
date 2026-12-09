@@ -7,8 +7,10 @@ edges, Dijkstra finishes. Compression is used only when nodes are under a
 quarter of the open cells; dense or open mazes stay on bitset BFS.
 
 I/O contract: in grading the batch is read from /input/<id>.in and answers
-go to /output/<id>.out. When /input holds no file, fall back to stdin/stdout
-(the listing's sample check pipes through stdin/stdout).
+go to /output/<id>.out (on the process driver the harness hands those
+directories over as MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR instead). When
+no input directory holds a file, fall back to stdin/stdout (the listing's
+sample check pipes through stdin/stdout).
 """
 
 import heapq
@@ -219,21 +221,27 @@ def solve_all(data):
 
 
 def main():
+    # The harness mounts the batch and the output directory at /input and
+    # /output; on the process driver it hands them over as MAKEFUN_INPUT_DIR
+    # and MAKEFUN_OUTPUT_DIR instead (in a container those hold /input and
+    # /output themselves), so read the variables first, literal paths second.
+    in_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     try:
-        names = os.listdir("/input")
+        names = os.listdir(in_dir)
     except OSError:
         names = []
     if names:
         name = names[0]
-        with open("/input/" + name, "rb") as f:
+        with open(in_dir + "/" + name, "rb") as f:
             data = f.read()
         out = solve_all(data)
         try:
-            os.makedirs("/output", exist_ok=True)
+            os.makedirs(out_dir, exist_ok=True)
         except OSError:
             pass
         oname = name[:-3] + ".out" if name.endswith(".in") else name + ".out"
-        with open("/output/" + oname, "wb") as f:
+        with open(out_dir + "/" + oname, "wb") as f:
             f.write(out)
     else:
         sys.stdout.buffer.write(solve_all(sys.stdin.buffer.read()))
